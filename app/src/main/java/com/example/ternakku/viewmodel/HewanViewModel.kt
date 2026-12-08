@@ -1,0 +1,296 @@
+package com.example.ternakku.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.ternakku.data.model.HewanDto
+import com.example.ternakku.data.model.HewanRequest
+import com.example.ternakku.data.repository.ApiResult
+import com.example.ternakku.data.repository.HewanRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+
+enum class StatusFilter(val label: String) {
+    SEMUA("Semua"),
+    TERSEDIA("Tersedia"),
+    TERJUAL("Terjual")
+}
+
+data class HewanUiState(
+    val allHewan: List<HewanDto> = emptyList(),
+    val searchQuery: String = "",
+    val statusFilter: StatusFilter = StatusFilter.SEMUA,
+    val selectedHewan: HewanDto? = null,
+    val isLoadingList: Boolean = false,
+    val isLoadingDetail: Boolean = false,
+    val isSubmitting: Boolean = false,
+    val errorMessage: String? = null,
+    val successMessage: String? = null,
+    val actionCompleted: Boolean = false,
+    val sessionExpired: Boolean = false
+) {
+    val filteredHewan: List<HewanDto>
+        get() {
+            val query = searchQuery.trim().lowercase()
+            return allHewan.filter { hewan ->
+                val matchStatus = when (statusFilter) {
+                    StatusFilter.SEMUA -> true
+                    StatusFilter.TERSEDIA -> hewan.status.equals("tersedia", ignoreCase = true)
+                    StatusFilter.TERJUAL -> hewan.status.equals("terjual", ignoreCase = true)
+                }
+                val matchQuery = query.isEmpty() ||
+                    hewan.nama.lowercase().contains(query) ||
+                    hewan.jenis.lowercase().contains(query) ||
+                    hewan.status.lowercase().contains(query)
+                matchStatus && matchQuery
+            }
+        }
+
+    val totalCount: Int get() = allHewan.size
+    val tersediaCount: Int get() = allHewan.count { it.status.equals("tersedia", ignoreCase = true) }
+    val terjualCount: Int get() = allHewan.count { it.status.equals("terjual", ignoreCase = true) }
+}
+
+class HewanViewModel(
+    private val hewanRepository: HewanRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(HewanUiState())
+    val uiState: StateFlow<HewanUiState> = _uiState.asStateFlow()
+
+    fun loadAllHewan() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingList = true, errorMessage = null) }
+            when (val result = hewanRepository.getAllHewan()) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingList = false,
+                            allHewan = result.data
+                        )
+                    }
+                }
+                is ApiResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingList = false,
+                            errorMessage = result.message,
+                            sessionExpired = result.isUnauthorized
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun loadHewanById(id: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingDetail = true, errorMessage = null) }
+            when (val result = hewanRepository.getHewanById(id)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingDetail = false,
+                            selectedHewan = result.data
+                        )
+                    }
+                }
+                is ApiResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isLoadingDetail = false,
+                            errorMessage = result.message,
+                            sessionExpired = result.isUnauthorized
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun onSearchQueryChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun onStatusFilterChange(filter: StatusFilter) {
+        _uiState.update { it.copy(statusFilter = filter) }
+    }
+
+    fun createHewan(
+        nama: String,
+        jenis: String,
+        tanggalLahir: String,
+        hargaText: String,
+        status: String
+    ) {
+        val request = validateAndBuildRequest(nama, jenis, tanggalLahir, hargaText, status) ?: return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isSubmitting = true, errorMessage = null, actionCompleted = false)
+            }
+            when (val result = hewanRepository.createHewan(request)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = "Data hewan berhasil ditambahkan.",
+                            actionCompleted = true
+                        )
+                    }
+                    loadAllHewan()
+                }
+                is ApiResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = result.message,
+                            sessionExpired = result.isUnauthorized
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun updateHewan(
+        id: Int,
+        nama: String,
+        jenis: String,
+        tanggalLahir: String,
+        hargaText: String,
+        status: String
+    ) {
+        val request = validateAndBuildRequest(nama, jenis, tanggalLahir, hargaText, status) ?: return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isSubmitting = true, errorMessage = null, actionCompleted = false)
+            }
+            when (val result = hewanRepository.updateHewan(id, request)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            selectedHewan = result.data,
+                            successMessage = "Data hewan berhasil diperbarui.",
+                            actionCompleted = true
+                        )
+                    }
+                    loadAllHewan()
+                }
+                is ApiResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = result.message,
+                            sessionExpired = result.isUnauthorized
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun deleteHewan(id: Int) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isSubmitting = true, errorMessage = null, actionCompleted = false)
+            }
+            when (val result = hewanRepository.deleteHewan(id)) {
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            selectedHewan = null,
+                            successMessage = result.data,
+                            actionCompleted = true
+                        )
+                    }
+                    loadAllHewan()
+                }
+                is ApiResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = result.message,
+                            sessionExpired = result.isUnauthorized
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun validateAndBuildRequest(
+        nama: String,
+        jenis: String,
+        tanggalLahir: String,
+        hargaText: String,
+        status: String
+    ): HewanRequest? {
+        val cleanNama = nama.trim()
+        val cleanJenis = jenis.trim()
+        val cleanTanggal = tanggalLahir.trim()
+        val cleanHarga = hargaText.trim().replace(".", "").replace(",", "")
+        val parsedHarga = cleanHarga.toIntOrNull()
+        val cleanStatus = status.trim().lowercase()
+
+        val error = when {
+            cleanNama.isBlank() -> "Nama hewan wajib diisi."
+            cleanJenis.isBlank() -> "Jenis hewan wajib diisi."
+            parsedHarga == null || parsedHarga <= 0 -> "Harga harus berupa angka lebih dari 0."
+            cleanTanggal.isNotEmpty() && !isValidIsoDate(cleanTanggal) ->
+                "Format tanggal lahir harus YYYY-MM-DD (contoh: 2024-05-10)."
+            cleanStatus != "tersedia" && cleanStatus != "terjual" ->
+                "Status harus 'tersedia' atau 'terjual'."
+            else -> null
+        }
+
+        if (error != null) {
+            _uiState.update { it.copy(errorMessage = error) }
+            return null
+        }
+
+        return HewanRequest(
+            nama = cleanNama,
+            jenis = cleanJenis,
+            tanggalLahir = cleanTanggal.ifEmpty { null },
+            harga = parsedHarga!!,
+            status = cleanStatus
+        )
+    }
+
+    private fun isValidIsoDate(dateText: String): Boolean {
+        return try {
+            LocalDate.parse(dateText)
+            true
+        } catch (_: DateTimeParseException) {
+            false
+        }
+    }
+
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+    }
+
+    fun consumeActionCompleted() {
+        _uiState.update { it.copy(actionCompleted = false) }
+    }
+
+    fun consumeSessionExpired() {
+        _uiState.update { it.copy(sessionExpired = false) }
+    }
+
+    fun clearSelectedHewan() {
+        _uiState.update { it.copy(selectedHewan = null) }
+    }
+
+    fun resetState() {
+        _uiState.value = HewanUiState()
+    }
+}
