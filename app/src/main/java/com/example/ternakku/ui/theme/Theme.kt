@@ -8,15 +8,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = darkColorScheme(
-    primary = GreenPrimaryDark,
-    onPrimary = OnGreenPrimaryDark,
-    primaryContainer = GreenPrimaryContainerDark,
-    onPrimaryContainer = OnGreenPrimaryContainerDark,
-    secondary = EarthSecondaryDark,
-    onSecondary = OnEarthSecondaryDark,
-    secondaryContainer = EarthSecondaryContainerDark,
-    onSecondaryContainer = OnEarthSecondaryContainerDark,
-    tertiary = SageTertiary,
+    primary = TealPrimaryDark,
+    onPrimary = OnTealPrimaryDark,
+    primaryContainer = TealPrimaryContainerDark,
+    onPrimaryContainer = OnTealPrimaryContainerDark,
+    secondary = AmberSecondaryDark,
+    onSecondary = OnAmberSecondaryDark,
+    secondaryContainer = AmberSecondaryContainerDark,
+    onSecondaryContainer = OnAmberSecondaryContainerDark,
+    tertiary = SlateTertiary,
     background = DarkBackground,
     onBackground = DarkOnSurface,
     surface = DarkSurface,
@@ -26,16 +26,16 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = GreenPrimary,
-    onPrimary = OnGreenPrimary,
-    primaryContainer = GreenPrimaryContainer,
-    onPrimaryContainer = OnGreenPrimaryContainer,
-    secondary = EarthSecondary,
-    onSecondary = OnEarthSecondary,
-    secondaryContainer = EarthSecondaryContainer,
-    onSecondaryContainer = OnEarthSecondaryContainer,
-    tertiary = SageTertiary,
-    onTertiary = OnSageTertiary,
+    primary = TealPrimary,
+    onPrimary = OnTealPrimary,
+    primaryContainer = TealPrimaryContainer,
+    onPrimaryContainer = OnTealPrimaryContainer,
+    secondary = AmberSecondary,
+    onSecondary = OnAmberSecondary,
+    secondaryContainer = AmberSecondaryContainer,
+    onSecondaryContainer = OnAmberSecondaryContainer,
+    tertiary = SlateTertiary,
+    onTertiary = OnSlateTertiary,
     background = LightBackground,
     onBackground = LightOnSurface,
     surface = LightSurface,
@@ -43,8 +43,10 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
     outline = LightOutline,
-    error = Color(0xFFBA1A1A),
-    onError = Color.White
+    error = Color(0xFFDC2626),
+    onError = Color.White,
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF991B1B)
 )
 
 @Composable
