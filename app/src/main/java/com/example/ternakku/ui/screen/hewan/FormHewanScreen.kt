@@ -6,6 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,10 +33,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,7 +69,7 @@ import com.example.ternakku.viewmodel.HewanUiState
 import java.time.Instant
 import java.time.ZoneOffset
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FormHewanScreen(
     hewanId: Int?,
@@ -86,6 +91,10 @@ fun FormHewanScreen(
     var hasPrefilled by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
 
+    val jenisOptions = listOf("Sapi", "Kambing", "Domba", "Kerbau", "Ayam", "Bebek", "Kelinci")
+    val isAlreadySold = isEditMode &&
+        uiState.selectedHewan?.id == hewanId &&
+        uiState.selectedHewan.status.equals("terjual", ignoreCase = true)
     val dateInteractionSource = remember { MutableInteractionSource() }
 
     LaunchedEffect(dateInteractionSource, uiState.isSubmitting) {
@@ -149,6 +158,12 @@ fun FormHewanScreen(
         }
     }
 
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f)
+    )
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -183,8 +198,7 @@ fun FormHewanScreen(
                 .padding(innerPadding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
             if (!uiState.errorMessage.isNullOrBlank()) {
                 Surface(
@@ -199,6 +213,7 @@ fun FormHewanScreen(
                         modifier = Modifier.padding(12.dp)
                     )
                 }
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
             OutlinedTextField(
@@ -212,8 +227,11 @@ fun FormHewanScreen(
                 enabled = !uiState.isSubmitting,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             OutlinedTextField(
                 value = jenis,
@@ -222,12 +240,43 @@ fun FormHewanScreen(
                     if (uiState.errorMessage != null) onClearMessages()
                 },
                 label = { Text("Jenis Hewan") },
+                placeholder = { Text("Contoh: Sapi, Kambing, Ayam") },
                 singleLine = true,
                 enabled = !uiState.isSubmitting,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                jenisOptions.forEach { option ->
+                    val isSelected = jenis.trim().equals(option, ignoreCase = true)
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            jenis = option
+                            if (uiState.errorMessage != null) onClearMessages()
+                        },
+                        label = { Text(option) },
+                        enabled = !uiState.isSubmitting,
+                        shape = RoundedCornerShape(50),
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            selectedContainerColor = MaterialTheme.colorScheme.primary,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
 
             val parsedHargaPreview = harga.trim().toIntOrNull()
             OutlinedTextField(
@@ -255,8 +304,11 @@ fun FormHewanScreen(
                     imeAction = ImeAction.Done
                 ),
                 shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             OutlinedTextField(
                 value = tanggalLahir,
@@ -290,39 +342,55 @@ fun FormHewanScreen(
                 singleLine = true,
                 enabled = !uiState.isSubmitting,
                 shape = RoundedCornerShape(14.dp),
+                colors = fieldColors,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Status Ketersediaan",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    StatusOptionTile(
-                        label = "Tersedia",
-                        selected = status == "tersedia",
-                        activeBg = StatusAvailableBg,
-                        activeContent = StatusAvailableText,
-                        onClick = { if (!uiState.isSubmitting) status = "tersedia" },
-                        modifier = Modifier.weight(1f)
-                    )
-                    StatusOptionTile(
-                        label = "Terjual",
-                        selected = status == "terjual",
-                        activeBg = StatusSoldBg,
-                        activeContent = StatusSoldText,
-                        onClick = { if (!uiState.isSubmitting) status = "terjual" },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Text(
+                text = "Status Ketersediaan",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                StatusOptionTile(
+                    label = "Tersedia",
+                    selected = status == "tersedia",
+                    enabled = !uiState.isSubmitting && !isAlreadySold,
+                    activeBg = StatusAvailableBg,
+                    activeContent = StatusAvailableText,
+                    onClick = { status = "tersedia" },
+                    modifier = Modifier.weight(1f)
+                )
+                StatusOptionTile(
+                    label = "Terjual",
+                    selected = status == "terjual",
+                    enabled = !uiState.isSubmitting,
+                    activeBg = StatusSoldBg,
+                    activeContent = StatusSoldText,
+                    onClick = { status = "terjual" },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (isAlreadySold) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Hewan yang sudah terjual tidak dapat diubah kembali menjadi tersedia.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             Button(
                 onClick = {
@@ -352,6 +420,8 @@ fun FormHewanScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
@@ -360,18 +430,28 @@ fun FormHewanScreen(
 private fun StatusOptionTile(
     label: String,
     selected: Boolean,
+    enabled: Boolean,
     activeBg: Color,
     activeContent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val contentAlpha = if (enabled) 1f else 0.45f
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickable(enabled = enabled, onClick = onClick),
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) activeBg else MaterialTheme.colorScheme.surface,
+        color = when {
+            selected -> activeBg
+            !enabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            else -> MaterialTheme.colorScheme.surface
+        },
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) activeContent else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+            color = if (selected) {
+                activeContent
+            } else {
+                MaterialTheme.colorScheme.outline.copy(alpha = if (enabled) 0.55f else 0.3f)
+            }
         )
     ) {
         Row(
@@ -384,7 +464,8 @@ private fun StatusOptionTile(
             Icon(
                 imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                 contentDescription = null,
-                tint = if (selected) activeContent else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = (if (selected) activeContent else MaterialTheme.colorScheme.onSurfaceVariant)
+                    .copy(alpha = contentAlpha),
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -392,7 +473,8 @@ private fun StatusOptionTile(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
-                color = if (selected) activeContent else MaterialTheme.colorScheme.onSurfaceVariant
+                color = (if (selected) activeContent else MaterialTheme.colorScheme.onSurfaceVariant)
+                    .copy(alpha = contentAlpha)
             )
         }
     }

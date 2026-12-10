@@ -165,6 +165,16 @@ class HewanViewModel(
         hargaText: String,
         status: String
     ) {
+        val existingHewan = _uiState.value.selectedHewan?.takeIf { it.id == id }
+            ?: _uiState.value.allHewan.find { it.id == id }
+        val isAlreadySold = existingHewan?.status.equals("terjual", ignoreCase = true)
+        if (isAlreadySold && status.trim().equals("tersedia", ignoreCase = true)) {
+            _uiState.update {
+                it.copy(errorMessage = "Hewan yang sudah terjual tidak dapat diubah kembali menjadi tersedia.")
+            }
+            return
+        }
+
         val request = validateAndBuildRequest(nama, jenis, tanggalLahir, hargaText, status) ?: return
 
         viewModelScope.launch {
