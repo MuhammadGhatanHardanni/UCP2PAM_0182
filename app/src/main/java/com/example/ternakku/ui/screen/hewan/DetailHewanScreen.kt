@@ -1,6 +1,6 @@
 package com.example.ternakku.ui.screen.hewan
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,37 +11,32 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Pets
-import androidx.compose.material.icons.rounded.Tag
-import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -50,19 +45,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ternakku.ui.components.StatusBadge
 import com.example.ternakku.ui.components.formatRupiah
 import com.example.ternakku.ui.components.formatTanggalIndo
-import com.example.ternakku.ui.theme.TealPrimary
-import com.example.ternakku.ui.theme.TealPrimaryDarker
 import com.example.ternakku.viewmodel.HewanUiState
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailHewanScreen(
     hewanId: Int,
@@ -99,10 +89,8 @@ fun DetailHewanScreen(
     if (showDeleteDialog && hewan != null) {
         AlertDialog(
             onDismissRequest = { if (!uiState.isSubmitting) showDeleteDialog = false },
-            title = { Text("Hapus Data Ternak") },
-            text = {
-                Text("Apakah Anda yakin ingin menghapus \"${hewan.nama}\" dari katalog? Tindakan ini tidak dapat dibatalkan.")
-            },
+            title = { Text("Perhatian!") },
+            text = { Text("Apakah yakin akan menghapus \"${hewan.nama}\"?") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -111,7 +99,7 @@ fun DetailHewanScreen(
                     },
                     enabled = !uiState.isSubmitting
                 ) {
-                    Text("Hapus", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text("Ya", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
@@ -119,13 +107,50 @@ fun DetailHewanScreen(
                     onClick = { showDeleteDialog = false },
                     enabled = !uiState.isSubmitting
                 ) {
-                    Text("Batal")
+                    Text("Tidak")
                 }
             }
         )
     }
 
     Scaffold(
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = "Detail Ternak",
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Kembali"
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        },
+        floatingActionButton = {
+            if (hewan != null) {
+                FloatingActionButton(
+                    onClick = { if (!uiState.isSubmitting) onEditClick(hewan.id) },
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = "Edit Ternak"
+                    )
+                }
+            }
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
@@ -165,167 +190,75 @@ fun DetailHewanScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(bottom = innerPadding.calculateBottomPadding())
+                        .padding(innerPadding)
                         .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    // Teal Gradient Hero Section
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                            .background(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(TealPrimaryDarker, TealPrimary)
-                                )
-                            )
-                            .statusBarsPadding()
-                            .padding(start = 12.dp, end = 20.dp, top = 8.dp, bottom = 28.dp)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
+                            DetailRow("Nama Hewan", hewan.nama)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                            DetailRow("Jenis Hewan", hewan.jenis)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                            DetailRow("Tanggal Lahir", formatTanggalIndo(hewan.tanggalLahir))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                            DetailRow(
+                                label = "Harga",
+                                value = formatRupiah(hewan.harga),
+                                highlight = true
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                IconButton(onClick = onNavigateBack) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = "Kembali",
-                                        tint = Color.White
-                                    )
-                                }
                                 Text(
-                                    text = "Detail Ternak",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    text = "Status :",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                            }
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            Text(
-                                text = hewan.nama,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White
-                            )
-
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            StatusBadge(status = hewan.status)
-
-                            Spacer(modifier = Modifier.height(14.dp))
-
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondary,
-                                shape = RoundedCornerShape(50)
-                            ) {
-                                Text(
-                                    text = formatRupiah(hewan.harga),
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                                )
+                                StatusBadge(status = hewan.status)
                             }
                         }
                     }
 
-                    // 2x2 Info Grid
-                    Column(
+                    OutlinedButton(
+                        onClick = { showDeleteDialog = true },
+                        enabled = !uiState.isSubmitting,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.7f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                            .height(48.dp)
                     ) {
-                        Text(
-                            text = "Spesifikasi Katalog",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            InfoTileCard(
-                                label = "ID Katalog",
-                                value = "#${hewan.id}",
-                                modifier = Modifier.weight(1f)
+                        if (uiState.isSubmitting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
                             )
-                            InfoTileCard(
-                                label = "Jenis Hewan",
-                                value = hewan.jenis,
-                                modifier = Modifier.weight(1f)
+                        } else {
+                            Text(
+                                text = "Hapus",
+                                fontWeight = FontWeight.SemiBold
                             )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            InfoTileCard(
-                                label = "Tanggal Lahir",
-                                value = formatTanggalIndo(hewan.tanggalLahir),
-                                modifier = Modifier.weight(1f)
-                            )
-                            InfoTileCard(
-                                label = "Status",
-                                value = if (hewan.status.equals("tersedia", ignoreCase = true)) {
-                                    "Tersedia"
-                                } else {
-                                    "Terjual"
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // Action Buttons
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            FilledTonalButton(
-                                onClick = { showDeleteDialog = true },
-                                enabled = !uiState.isSubmitting,
-                                shape = RoundedCornerShape(16.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(52.dp)
-                            ) {
-                                if (uiState.isSubmitting) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Hapus", fontWeight = FontWeight.SemiBold)
-                                }
-                            }
-
-                            Button(
-                                onClick = { onEditClick(hewan.id) },
-                                enabled = !uiState.isSubmitting,
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(52.dp)
-                            ) {
-                                Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Edit Data", fontWeight = FontWeight.SemiBold)
-                            }
                         }
                     }
                 }
@@ -335,33 +268,26 @@ fun DetailHewanScreen(
 }
 
 @Composable
-private fun InfoTileCard(
+private fun DetailRow(
     label: String,
     value: String,
-    modifier: Modifier = Modifier
+    highlight: Boolean = false
 ) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        Text(
+            text = "$label :",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+        )
     }
 }

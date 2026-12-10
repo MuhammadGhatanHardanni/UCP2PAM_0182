@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Visibility
@@ -91,7 +90,7 @@ fun RegisterScreen(
                 .imePadding()
                 .verticalScroll(rememberScrollState())
         ) {
-            // Gradient Top Header
+            // Header Gradasi Teal Ramping
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -101,7 +100,7 @@ fun RegisterScreen(
                         )
                     )
                     .statusBarsPadding()
-                    .padding(start = 12.dp, end = 24.dp, top = 12.dp, bottom = 36.dp)
+                    .padding(start = 12.dp, end = 24.dp, top = 8.dp, bottom = 32.dp)
             ) {
                 Column {
                     IconButton(onClick = {
@@ -114,16 +113,16 @@ fun RegisterScreen(
                             tint = Color.White
                         )
                     }
-                    Column(modifier = Modifier.padding(start = 12.dp, top = 4.dp)) {
+                    Column(modifier = Modifier.padding(start = 12.dp, top = 2.dp)) {
                         Text(
-                            text = "Buat Akun Baru",
+                            text = "Daftar Akun",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Daftar sebagai pengelola peternakan TernakKU.",
+                            text = "Buat akun pengelola TernakKU.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color.White.copy(alpha = 0.85f)
                         )
@@ -131,43 +130,32 @@ fun RegisterScreen(
                 }
             }
 
-            // Rounded Sheet Body
+            // Form Container Rounded
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = (-20).dp),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    .offset(y = (-18).dp),
+                shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
                 color = MaterialTheme.colorScheme.background
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                        .padding(horizontal = 24.dp, vertical = 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     if (!uiState.errorMessage.isNullOrBlank()) {
                         Surface(
                             color = MaterialTheme.colorScheme.errorContainer,
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
-                                modifier = Modifier.padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ErrorOutline,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = uiState.errorMessage,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            }
+                            Text(
+                                text = uiState.errorMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(12.dp)
+                            )
                         }
                     }
 
@@ -177,7 +165,7 @@ fun RegisterScreen(
                             username = it
                             if (uiState.errorMessage != null) onClearMessages()
                         },
-                        label = { Text("Username") },
+                        label = { Text("Username*") },
                         supportingText = { Text("Minimal 3 karakter, tanpa spasi") },
                         leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                         singleLine = true,
@@ -186,7 +174,7 @@ fun RegisterScreen(
                         keyboardActions = KeyboardActions(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) }
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -196,7 +184,7 @@ fun RegisterScreen(
                             email = it
                             if (uiState.errorMessage != null) onClearMessages()
                         },
-                        label = { Text("Email") },
+                        label = { Text("Email*") },
                         placeholder = { Text("nama@email.com") },
                         leadingIcon = { Icon(Icons.Rounded.Email, contentDescription = null) },
                         singleLine = true,
@@ -208,7 +196,7 @@ fun RegisterScreen(
                         keyboardActions = KeyboardActions(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) }
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -218,7 +206,7 @@ fun RegisterScreen(
                             password = it
                             if (uiState.errorMessage != null) onClearMessages()
                         },
-                        label = { Text("Password") },
+                        label = { Text("Password*") },
                         supportingText = { Text("Minimal 8 karakter") },
                         leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
                         trailingIcon = {
@@ -247,7 +235,7 @@ fun RegisterScreen(
                         keyboardActions = KeyboardActions(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) }
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -257,7 +245,7 @@ fun RegisterScreen(
                             confirmPassword = it
                             if (uiState.errorMessage != null) onClearMessages()
                         },
-                        label = { Text("Konfirmasi Password") },
+                        label = { Text("Konfirmasi Password*") },
                         leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
                         visualTransformation = if (passwordVisible) {
                             VisualTransformation.None
@@ -276,7 +264,7 @@ fun RegisterScreen(
                                 onRegisterClick(username, email, password, confirmPassword)
                             }
                         ),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -288,10 +276,10 @@ fun RegisterScreen(
                             onRegisterClick(username, email, password, confirmPassword)
                         },
                         enabled = !uiState.isLoading,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(52.dp)
                     ) {
                         if (uiState.isLoading) {
                             CircularProgressIndicator(
@@ -301,7 +289,7 @@ fun RegisterScreen(
                             )
                         } else {
                             Text(
-                                text = "Daftar Akun",
+                                text = "Daftar",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )

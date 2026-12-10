@@ -2,7 +2,7 @@ package com.example.ternakku.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Light Theme - Modern Agritech Palette (Deep Ocean Teal & Harvest Amber)
+// Light Theme - Deep Ocean Teal & Harvest Amber
 val TealPrimary = Color(0xFF0F5C6E)
 val TealPrimaryDarker = Color(0xFF0A3D4A)
 val OnTealPrimary = Color(0xFFFFFFFF)
