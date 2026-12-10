@@ -250,6 +250,8 @@ class HewanViewModel(
         val parsedHargaLong = cleanHarga.toLongOrNull()
         val cleanStatus = status.trim().lowercase()
         val parsedDate = if (cleanTanggal.isNotEmpty()) parseIsoDate(cleanTanggal) else null
+        val today = LocalDate.now()
+        val minBirthDate = today.minusYears(MAX_AGE_YEARS)
 
         val error = when {
             cleanNama.isBlank() -> "Nama hewan wajib diisi."
@@ -264,8 +266,10 @@ class HewanViewModel(
             parsedHargaLong > MAX_HARGA -> "Harga maksimal Rp 2.000.000.000."
             cleanTanggal.isNotEmpty() && parsedDate == null ->
                 "Format tanggal lahir harus YYYY-MM-DD (contoh: 2024-05-10)."
-            parsedDate != null && parsedDate.isAfter(LocalDate.now()) ->
+            parsedDate != null && parsedDate.isAfter(today) ->
                 "Tanggal lahir tidak boleh melebihi hari ini."
+            parsedDate != null && parsedDate.isBefore(minBirthDate) ->
+                "Tanggal lahir maksimal 15 tahun ke belakang."
             cleanStatus != "tersedia" && cleanStatus != "terjual" ->
                 "Status harus 'tersedia' atau 'terjual'."
             else -> null
@@ -295,6 +299,7 @@ class HewanViewModel(
 
     companion object {
         private const val MAX_HARGA = 2_000_000_000L
+        private const val MAX_AGE_YEARS = 15L
         private val LETTERS_AND_SPACES_REGEX = Regex("^[a-zA-Z\\s]+$")
     }
 

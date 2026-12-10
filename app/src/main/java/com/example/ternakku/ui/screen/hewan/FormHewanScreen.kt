@@ -133,17 +133,22 @@ fun FormHewanScreen(
 
     if (showDatePicker) {
         val today = remember { LocalDate.now() }
+        val minDate = remember(today) { today.minusYears(15) }
+        val minDateMillis = remember(minDate) {
+            minDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }
         val maxDateMillis = remember(today) {
             today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         }
         val datePickerState = rememberDatePickerState(
+            yearRange = minDate.year..today.year,
             selectableDates = object : SelectableDates {
                 override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                    return utcTimeMillis <= maxDateMillis
+                    return utcTimeMillis in minDateMillis..maxDateMillis
                 }
 
                 override fun isSelectableYear(year: Int): Boolean {
-                    return year <= today.year
+                    return year in minDate.year..today.year
                 }
             }
         )
