@@ -2,6 +2,8 @@ package com.example.ternakku.ui.screen.hewan
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +31,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -84,6 +85,16 @@ fun FormHewanScreen(
     var status by rememberSaveable { mutableStateOf("tersedia") }
     var hasPrefilled by rememberSaveable { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
+
+    val dateInteractionSource = remember { MutableInteractionSource() }
+
+    LaunchedEffect(dateInteractionSource, uiState.isSubmitting) {
+        dateInteractionSource.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Release && !uiState.isSubmitting) {
+                showDatePicker = true
+            }
+        }
+    }
 
     LaunchedEffect(hewanId) {
         if (hewanId != null && uiState.selectedHewan?.id != hewanId) {
@@ -196,7 +207,7 @@ fun FormHewanScreen(
                     nama = it
                     if (uiState.errorMessage != null) onClearMessages()
                 },
-                label = { Text("Nama Hewan*") },
+                label = { Text("Nama Hewan") },
                 singleLine = true,
                 enabled = !uiState.isSubmitting,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -210,7 +221,7 @@ fun FormHewanScreen(
                     jenis = it
                     if (uiState.errorMessage != null) onClearMessages()
                 },
-                label = { Text("Jenis Hewan*") },
+                label = { Text("Jenis Hewan") },
                 singleLine = true,
                 enabled = !uiState.isSubmitting,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
@@ -225,7 +236,7 @@ fun FormHewanScreen(
                     harga = input.filter { it.isDigit() }
                     if (uiState.errorMessage != null) onClearMessages()
                 },
-                label = { Text("Harga (Rp)*") },
+                label = { Text("Harga (Rp)") },
                 supportingText = {
                     if (parsedHargaPreview != null && parsedHargaPreview > 0) {
                         Text(
@@ -241,7 +252,7 @@ fun FormHewanScreen(
                 enabled = !uiState.isSubmitting,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next
+                    imeAction = ImeAction.Done
                 ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -249,19 +260,25 @@ fun FormHewanScreen(
 
             OutlinedTextField(
                 value = tanggalLahir,
-                onValueChange = {
-                    tanggalLahir = it
-                    if (uiState.errorMessage != null) onClearMessages()
-                },
-                label = { Text("Tanggal Lahir (YYYY-MM-DD)") },
+                onValueChange = {},
+                readOnly = true,
+                interactionSource = dateInteractionSource,
+                label = { Text("Tanggal Lahir (Opsional)") },
+                placeholder = { Text("Pilih tanggal lahir") },
                 trailingIcon = {
                     Row {
                         if (tanggalLahir.isNotEmpty()) {
-                            IconButton(onClick = { tanggalLahir = "" }) {
+                            IconButton(
+                                onClick = { tanggalLahir = "" },
+                                enabled = !uiState.isSubmitting
+                            ) {
                                 Icon(Icons.Rounded.Close, contentDescription = "Kosongkan")
                             }
                         }
-                        IconButton(onClick = { showDatePicker = true }) {
+                        IconButton(
+                            onClick = { showDatePicker = true },
+                            enabled = !uiState.isSubmitting
+                        ) {
                             Icon(
                                 imageVector = Icons.Rounded.CalendarMonth,
                                 contentDescription = "Pilih tanggal",
@@ -305,15 +322,7 @@ fun FormHewanScreen(
                 }
             }
 
-            Text(
-                text = "* Wajib diisi",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Button(
                 onClick = {
