@@ -247,15 +247,23 @@ class HewanViewModel(
         val cleanJenis = jenis.trim()
         val cleanTanggal = tanggalLahir.trim()
         val cleanHarga = hargaText.trim().replace(".", "").replace(",", "")
-        val parsedHarga = cleanHarga.toIntOrNull()
+        val parsedHargaLong = cleanHarga.toLongOrNull()
         val cleanStatus = status.trim().lowercase()
+        val parsedDate = if (cleanTanggal.isNotEmpty()) parseIsoDate(cleanTanggal) else null
 
         val error = when {
             cleanNama.isBlank() -> "Nama hewan wajib diisi."
+            cleanNama.length < 2 -> "Nama hewan minimal 2 karakter."
+            !cleanNama.any { it.isLetter() } -> "Nama hewan harus mengandung huruf."
             cleanJenis.isBlank() -> "Jenis hewan wajib diisi."
-            parsedHarga == null || parsedHarga <= 0 -> "Harga harus berupa angka lebih dari 0."
-            cleanTanggal.isNotEmpty() && !isValidIsoDate(cleanTanggal) ->
+            cleanJenis.length < 2 -> "Jenis hewan minimal 2 karakter."
+            !cleanJenis.any { it.isLetter() } -> "Jenis hewan harus mengandung huruf."
+            parsedHargaLong == null || parsedHargaLong <= 0L -> "Harga harus berupa angka lebih dari 0."
+            parsedHargaLong > MAX_HARGA -> "Harga maksimal Rp 2.000.000.000."
+            cleanTanggal.isNotEmpty() && parsedDate == null ->
                 "Format tanggal lahir harus YYYY-MM-DD (contoh: 2024-05-10)."
+            parsedDate != null && parsedDate.isAfter(LocalDate.now()) ->
+                "Tanggal lahir tidak boleh melebihi hari ini."
             cleanStatus != "tersedia" && cleanStatus != "terjual" ->
                 "Status harus 'tersedia' atau 'terjual'."
             else -> null
@@ -270,18 +278,21 @@ class HewanViewModel(
             nama = cleanNama,
             jenis = cleanJenis,
             tanggalLahir = cleanTanggal.ifEmpty { null },
-            harga = parsedHarga!!,
+            harga = parsedHargaLong!!.toInt(),
             status = cleanStatus
         )
     }
 
-    private fun isValidIsoDate(dateText: String): Boolean {
+    private fun parseIsoDate(dateText: String): LocalDate? {
         return try {
             LocalDate.parse(dateText)
-            true
         } catch (_: DateTimeParseException) {
-            false
+            null
         }
+    }
+
+    companion object {
+        private const val MAX_HARGA = 2_000_000_000L
     }
 
     fun clearMessages() {

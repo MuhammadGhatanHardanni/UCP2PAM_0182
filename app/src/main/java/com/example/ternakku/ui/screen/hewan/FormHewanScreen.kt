@@ -41,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +68,7 @@ import com.example.ternakku.ui.theme.StatusSoldBg
 import com.example.ternakku.ui.theme.StatusSoldText
 import com.example.ternakku.viewmodel.HewanUiState
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -130,7 +132,21 @@ fun FormHewanScreen(
     }
 
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState()
+        val today = remember { LocalDate.now() }
+        val maxDateMillis = remember(today) {
+            today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }
+        val datePickerState = rememberDatePickerState(
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    return utcTimeMillis <= maxDateMillis
+                }
+
+                override fun isSelectableYear(year: Int): Boolean {
+                    return year <= today.year
+                }
+            }
+        )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
@@ -278,23 +294,33 @@ fun FormHewanScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            val parsedHargaPreview = harga.trim().toIntOrNull()
+            val parsedHargaLong = harga.trim().toLongOrNull()
             OutlinedTextField(
                 value = harga,
                 onValueChange = { input ->
-                    harga = input.filter { it.isDigit() }
+                    harga = input.filter { it.isDigit() }.take(10)
                     if (uiState.errorMessage != null) onClearMessages()
                 },
                 label = { Text("Harga (Rp)") },
                 supportingText = {
-                    if (parsedHargaPreview != null && parsedHargaPreview > 0) {
-                        Text(
-                            text = formatRupiah(parsedHargaPreview),
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    } else {
-                        Text("Masukkan angka bulat tanpa titik/koma")
+                    when {
+                        parsedHargaLong != null && parsedHargaLong > 2_000_000_000L -> {
+                            Text(
+                                text = "Maksimal Rp 2.000.000.000",
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        parsedHargaLong != null && parsedHargaLong > 0L -> {
+                            Text(
+                                text = formatRupiah(parsedHargaLong.toInt()),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                        else -> {
+                            Text("Masukkan angka bulat tanpa titik/koma")
+                        }
                     }
                 },
                 singleLine = true,
