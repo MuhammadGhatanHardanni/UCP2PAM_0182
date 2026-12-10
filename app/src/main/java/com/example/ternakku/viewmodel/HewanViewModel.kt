@@ -254,10 +254,12 @@ class HewanViewModel(
         val error = when {
             cleanNama.isBlank() -> "Nama hewan wajib diisi."
             cleanNama.length < 2 -> "Nama hewan minimal 2 karakter."
-            !cleanNama.any { it.isLetter() } -> "Nama hewan harus mengandung huruf."
+            !LETTERS_AND_SPACES_REGEX.matches(cleanNama) ->
+                "Nama hewan hanya boleh berisi huruf dan spasi."
             cleanJenis.isBlank() -> "Jenis hewan wajib diisi."
             cleanJenis.length < 2 -> "Jenis hewan minimal 2 karakter."
-            !cleanJenis.any { it.isLetter() } -> "Jenis hewan harus mengandung huruf."
+            !LETTERS_AND_SPACES_REGEX.matches(cleanJenis) ->
+                "Jenis hewan hanya boleh berisi huruf dan spasi."
             parsedHargaLong == null || parsedHargaLong <= 0L -> "Harga harus berupa angka lebih dari 0."
             parsedHargaLong > MAX_HARGA -> "Harga maksimal Rp 2.000.000.000."
             cleanTanggal.isNotEmpty() && parsedDate == null ->
@@ -293,6 +295,7 @@ class HewanViewModel(
 
     companion object {
         private const val MAX_HARGA = 2_000_000_000L
+        private val LETTERS_AND_SPACES_REGEX = Regex("^[a-zA-Z\\s]+$")
     }
 
     fun clearMessages() {
